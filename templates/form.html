@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活動文件生成器 — 中華基督教會基智中學</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Microsoft JhengHei','PingFang HK','Noto Sans HK',sans-serif; background:#f0f2f5; color:#222; font-size:15px; padding-bottom:80px; }
+
+  /* Header */
+  header { background:linear-gradient(135deg,#1a3a6b,#0d2247); color:#fff; padding:18px 28px; display:flex; align-items:center; gap:16px; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+  header .school-name { font-size:13px; opacity:.75; }
+  header h1 { font-size:20px; font-weight:700; letter-spacing:.5px; }
+  header .badge { margin-left:auto; background:#c8a830; color:#1a3a6b; font-size:12px; font-weight:700; padding:4px 10px; border-radius:12px; }
+
+  /* Layout */
+  .container { max-width:900px; margin:28px auto; padding:0 16px; }
+  fieldset { background:#fff; border:1.5px solid #dde3ee; border-radius:10px; padding:20px 24px; margin-bottom:18px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+  legend { background:#1a3a6b; color:#fff; font-size:13px; font-weight:700; padding:4px 14px; border-radius:6px; letter-spacing:.5px; }
+
+  /* Form elements */
+  .row { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; }
+  .field { display:flex; flex-direction:column; gap:5px; flex:1; min-width:150px; }
+  .field.w-full { flex:0 0 100%; }
+  label { font-size:12px; font-weight:700; color:#555; text-transform:uppercase; letter-spacing:.4px; }
+  label .req { color:#c0392b; }
+  input[type=text], input[type=date], select, textarea { border:1.5px solid #c8cfe0; border-radius:6px; padding:8px 11px; font-size:14px; font-family:inherit; color:#222; background:#fff; transition:border-color .2s,box-shadow .2s; width:100%; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:#1a3a6b; box-shadow:0 0 0 3px rgba(26,58,107,.12); }
+  textarea { resize:vertical; line-height:1.6; }
+  .col-label { font-size:11px; color:#777; margin-bottom:3px; font-weight:600; }
+
+  /* Toggle group (範本一 / 範本二) */
+  .tpl-toggle { display:flex; gap:0; border-radius:8px; overflow:hidden; border:1.5px solid #c8cfe0; max-width:340px; margin-top:12px; }
+  .tpl-toggle label { flex:1; text-align:center; padding:10px 16px; font-size:14px; font-weight:600; cursor:pointer; background:#f5f7fb; color:#555; text-transform:none; letter-spacing:0; transition:background .15s,color .15s; border-right:1px solid #c8cfe0; }
+  .tpl-toggle label:last-child { border-right:none; }
+  .tpl-toggle input[type=radio] { display:none; }
+  .tpl-toggle label:has(input:checked) { background:#1a3a6b; color:#fff; }
+
+  /* Tutor toggle */
+  .toggle-group { display:flex; gap:0; margin-top:6px; border-radius:7px; overflow:hidden; border:1.5px solid #c8cfe0; }
+  .toggle-group label { flex:1; text-align:center; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; background:#f5f7fb; color:#555; text-transform:none; letter-spacing:0; transition:background .15s,color .15s; border-right:1px solid #c8cfe0; }
+  .toggle-group label:last-child { border-right:none; }
+  .toggle-group input[type=radio] { display:none; }
+  .toggle-group label:has(input:checked) { background:#1a3a6b; color:#fff; }
+
+  /* External tutor field */
+  #external-fields { margin-top:12px; padding:12px 16px; background:#fff8e8; border:1.5px solid #c8a830; border-radius:8px; display:none; }
+  #external-fields.visible { display:block; }
+
+  /* ── Template 1 section (single column, date list) ── */
+  .t1-shared { background:#f7f9fc; border:1px solid #dde3ee; border-radius:8px; padding:14px; margin-bottom:12px; }
+  .t1-shared .row { margin-top:0; gap:12px; }
+  .t1-dates-header { font-size:13px; font-weight:700; color:#555; margin-bottom:8px; }
+  .t1-date-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; padding:8px 12px; background:#f7f9fc; border:1px solid #dde3ee; border-radius:7px; }
+  .t1-date-row input[type=date] { flex:0 0 160px; }
+  .t1-weekday { font-size:13px; font-weight:700; color:#1a3a6b; background:#e8eef8; border-radius:12px; padding:3px 10px; min-width:62px; text-align:center; }
+
+  /* ── Template 2 section (dual column) ── */
+  .t2-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px; }
+  .t2-card { background:#f7f9fc; border:1.5px solid #dde3ee; border-radius:9px; padding:16px; }
+  .t2-card-header { font-size:13px; font-weight:700; color:#fff; background:#1a3a6b; border-radius:6px; padding:5px 12px; margin-bottom:12px; display:inline-block; }
+  .t2-card .field { margin-top:10px; }
+  .t2-card .field:first-of-type { margin-top:0; }
+  @media (max-width:580px) { .t2-grid { grid-template-columns:1fr; } }
+
+  /* Shared: add / delete buttons */
+  .btn-add { margin-top:8px; background:#eaf0fb; color:#1a3a6b; border:1.5px dashed #1a3a6b; border-radius:8px; padding:9px 18px; font-size:14px; font-weight:700; cursor:pointer; width:100%; transition:background .15s; }
+  .btn-add:hover { background:#d5e2f5; }
+  .btn-del-row { background:#e74c3c; color:#fff; border:none; border-radius:6px; width:34px; height:34px; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background .15s; }
+  .btn-del-row:hover { background:#c0392b; }
+
+  /* Body template chips */
+  .body-template-chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .chip { padding:6px 14px; border-radius:20px; border:1.5px solid #c8cfe0; background:#f5f7fb; color:#444; font-size:13px; font-family:inherit; cursor:pointer; transition:border-color .15s,background .15s,color .15s; }
+  .chip:hover { border-color:#1a3a6b; background:#e8eef8; }
+  .chip.active { border-color:#1a3a6b; background:#1a3a6b; color:#fff; }
+
+  /* Notice preview */
+  .preview-toggle-btn { margin-top:14px; background:#f0f4fb; color:#1a3a6b; border:1.5px solid #1a3a6b; border-radius:8px; padding:9px 20px; font-size:13px; font-weight:700; cursor:pointer; width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; transition:background .15s; }
+  .preview-toggle-btn:hover { background:#dce8f7; }
+  .preview-toggle-btn .arrow { transition:transform .25s; }
+  .preview-toggle-btn.open .arrow { transform:rotate(180deg); }
+  #preview-panel { display:none; margin-top:14px; border:1.5px solid #dde3ee; border-radius:8px; overflow:hidden; }
+  #preview-panel.visible { display:block; }
+  .preview-toolbar { background:#f7f9fc; border-bottom:1px solid #dde3ee; padding:8px 14px; display:flex; align-items:center; gap:10px; font-size:12px; color:#666; }
+  .btn-refresh-preview { background:#1a3a6b; color:#fff; border:none; border-radius:5px; padding:5px 12px; font-size:12px; cursor:pointer; font-family:inherit; }
+  #preview-scroll { padding:20px; background:#e8ebf0; overflow-x:auto; }
+  .preview-doc { background:#fff; width:595px; min-height:780px; margin:0 auto; padding:50px 55px 60px; box-shadow:0 4px 20px rgba(0,0,0,.15); font-family:'Microsoft JhengHei',serif; font-size:13.5px; line-height:2; color:#111; }
+  .preview-header-row { display:flex; justify-content:space-between; font-size:13px; border-bottom:1px solid #999; padding-bottom:4px; margin-bottom:16px; }
+  .preview-title { text-align:center; font-size:15px; font-weight:700; margin:10px 0 16px; }
+  .preview-table { width:100%; border-collapse:collapse; margin:12px 0; font-size:12.5px; }
+  .preview-table td { border:1px solid #555; padding:5px 10px; vertical-align:top; }
+  .preview-table td.lbl { background:#f0f0f0; font-weight:700; width:72px; white-space:nowrap; }
+  .preview-right { text-align:right; }
+  @media (max-width:640px) { .preview-doc { width:100%; padding:24px 20px; font-size:12px; } }
+
+  /* Student table */
+  .paste-hint { background:#f0f7ff; border:1px solid #b3d1f5; border-radius:7px; padding:8px 14px; font-size:12px; color:#1a4a8a; margin-bottom:10px; display:flex; align-items:flex-start; gap:8px; }
+  .paste-hint .icon { font-size:16px; flex-shrink:0; }
+  .student-table-wrap { margin-top:12px; overflow-x:auto; }
+  #student-table { width:100%; border-collapse:collapse; font-size:14px; }
+  #student-table th { background:#1a3a6b; color:#fff; padding:9px 10px; text-align:left; font-size:12px; font-weight:700; }
+  #student-table th:first-child { width:42px; text-align:center; }
+  #student-table th:last-child { width:40px; }
+  #student-table td { border-bottom:1px solid #eaecf0; padding:4px 6px; }
+  #student-table tbody tr:nth-child(even) td { background:#f9fafc; }
+  #student-table tbody tr:hover td { background:#eef3fb; }
+  #student-table td:first-child { text-align:center; color:#888; font-size:12px; user-select:none; }
+  #student-table td input { border:none; background:transparent; padding:5px 6px; font-size:14px; width:100%; font-family:inherit; color:#222; }
+  #student-table td input:focus { outline:2px solid #1a3a6b; border-radius:3px; background:#fff; }
+  .btn-del-student { background:none; border:none; color:#bbb; font-size:16px; cursor:pointer; padding:4px 8px; border-radius:4px; transition:color .15s,background .15s; }
+  .btn-del-student:hover { color:#e74c3c; background:#fdecea; }
+  .student-actions { display:flex; gap:10px; margin-top:12px; align-items:center; }
+  .btn-add-student { background:#eaf0fb; color:#1a3a6b; border:1.5px dashed #1a3a6b; border-radius:7px; padding:7px 16px; font-size:13px; font-weight:700; cursor:pointer; transition:background .15s; }
+  .btn-add-student:hover { background:#d5e2f5; }
+  .btn-clear-students { background:none; color:#e74c3c; border:1.5px solid #e74c3c; border-radius:7px; padding:7px 14px; font-size:12px; cursor:pointer; }
+  .btn-clear-students:hover { background:#fdecea; }
+  .student-count { font-size:12px; color:#888; margin-left:auto; }
+
+  /* Misc */
+  .hint { font-size:12px; color:#888; margin-top:6px; line-height:1.5; }
+  .hint strong { color:#1a3a6b; }
+
+  /* Batch date picker modal */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:200; display:flex; align-items:center; justify-content:center; }
+  .modal-box { background:#fff; border-radius:12px; padding:24px; width:340px; max-width:95vw; box-shadow:0 8px 32px rgba(0,0,0,.25); }
+  .cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .cal-nav-btn { background:none; border:1.5px solid #c8cfe0; border-radius:6px; width:32px; height:32px; cursor:pointer; font-size:15px; font-family:inherit; transition:background .1s; }
+  .cal-nav-btn:hover { background:#eef3fb; }
+  .cal-month-label { font-weight:700; font-size:15px; color:#1a3a6b; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .cal-day-hdr { text-align:center; font-size:11px; font-weight:700; color:#888; padding:4px 0; }
+  .cal-cell { text-align:center; padding:7px 2px; border-radius:6px; font-size:13px; cursor:pointer; user-select:none; transition:background .1s; }
+  .cal-cell:hover:not(.cal-empty) { background:#e8eef8; }
+  .cal-cell.cal-empty { color:#ddd; cursor:default; pointer-events:none; }
+  .cal-cell.cal-selected { background:#1a3a6b; color:#fff; font-weight:700; }
+  .cal-cell.cal-today { outline:2px solid #c8a830; outline-offset:-2px; }
+  .cal-selected-list { min-height:36px; background:#f7f9fc; border:1px solid #dde3ee; border-radius:7px; padding:8px 12px; margin:12px 0; font-size:12px; color:#555; line-height:2; max-height:130px; overflow-y:auto; }
+  .cal-count { font-size:12px; color:#888; margin-bottom:10px; }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:4px; }
+  .btn-modal-confirm { background:#1a3a6b; color:#fff; border:none; border-radius:7px; padding:9px 20px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .btn-modal-cancel { background:#f5f7fb; color:#555; border:1.5px solid #ddd; border-radius:7px; padding:9px 16px; font-size:14px; cursor:pointer; font-family:inherit; }
+
+  /* Sticky footer */
+  .action-bar { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:2px solid #c8a830; padding:12px 28px; display:flex; align-items:center; gap:14px; box-shadow:0 -2px 12px rgba(0,0,0,.1); z-index:100; }
+  .btn-generate { background:linear-gradient(135deg,#c8a830,#a88520); color:#1a3a6b; border:none; border-radius:8px; padding:12px 28px; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 2px 8px rgba(200,168,48,.35); transition:transform .1s,box-shadow .1s; }
+  .btn-generate:hover { transform:translateY(-1px); box-shadow:0 4px 14px rgba(200,168,48,.45); }
+  .btn-reset { background:#f5f5f5; color:#555; border:1.5px solid #ddd; border-radius:8px; padding:11px 20px; font-size:14px; cursor:pointer; font-family:inherit; }
+  .btn-reset:hover { background:#eee; }
+  .action-hint { font-size:12px; color:#888; margin-left:auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="school-name">中華基督教會基智中學</div>
+    <h1>活動文件生成器</h1>
+  </div>
+  <div class="badge">IT &amp; LC</div>
+</header>
+
+<div class="container">
+<form id="main-form" action="/generate" method="POST">
+
+<!-- ① Basic info -->
+<fieldset>
+  <legend>① 基本資料</legend>
+  <div class="row">
+    <div class="field">
+      <label>活動名稱 <span class="req">*</span></label>
+      <input type="text" name="activity_name" id="f-activity" placeholder="例：創意科技學會活動（第二學期）" required oninput="schedulePreview()">
+    </div>
+    <div class="field" style="max-width:155px">
+      <label>通告編號</label>
+      <input type="text" name="notice_num" id="f-notice-num" placeholder="例：072/2025" oninput="schedulePreview()">
+    </div>
+  </div>
+  <div class="row">
+    <div class="field" style="max-width:175px">
+      <label>發出日期 <span class="req">*</span></label>
+      <input type="date" name="issue_date" id="f-issue-date" value="{{ today }}" required oninput="schedulePreview()">
+    </div>
+    <div class="field" style="max-width:160px">
+      <label>負責老師 <span class="req">*</span></label>
+      <input type="text" name="teacher" id="f-teacher" placeholder="例：盧智明" required oninput="schedulePreview()">
+    </div>
+    <div class="field" style="max-width:155px">
+      <label>聯絡電話</label>
+      <input type="text" name="contact_tel" id="f-tel" value="2342-2954" oninput="schedulePreview()">
+    </div>
+  </div>
+  <!-- Tutor type -->
+  <div class="row">
+    <div class="field w-full">
+      <label>導師類型</label>
+      <div class="toggle-group" style="max-width:340px">
+        <label><input type="radio" name="tutor_type" value="school" checked onchange="toggleTutorType()">學校老師（不需導師簽到）</label>
+        <label><input type="radio" name="tutor_type" value="external" onchange="toggleTutorType()">外聘導師 / 機構</label>
+      </div>
+    </div>
+  </div>
+  <div id="external-fields">
+    <div class="row" style="margin-top:0">
+      <div class="field">
+        <label>機構 / 導師姓名（用於導師簽到表）</label>
+        <input type="text" name="org_name" placeholder="例：香港科技教育學院 / 陳老師">
+      </div>
+    </div>
+    <p class="hint">選擇外聘導師後，ZIP 將額外包含「導師簽到.docx」。</p>
+  </div>
+</fieldset>
+
+<!-- ② Sessions -->
+<fieldset>
+  <legend>② 活動節數</legend>
+
+  <div style="margin-top:12px">
+    <span style="font-size:13px;font-weight:700;color:#555">通告格式：</span>
+    <div class="tpl-toggle" style="max-width:360px;margin-top:8px">
+      <label><input type="radio" name="notice_type" value="1" checked onchange="onNoticeTypeChange()">範本一（單欄 · 單節或多節）</label>
+      <label><input type="radio" name="notice_type" value="2" onchange="onNoticeTypeChange()">範本二（雙欄 · 兩組活動）</label>
+    </div>
+    <p class="hint" style="margin-top:6px" id="tpl-hint">單欄通告：填入共用時間和地點，可新增多個活動日期（不限星期）。</p>
+  </div>
+
+  <!-- Template 1: shared time/location + date list -->
+  <div id="t1-section" style="margin-top:16px">
+    <div class="t1-shared">
+      <div class="row" style="margin-top:0;gap:12px">
+        <div class="field">
+          <div class="col-label">統一時間</div>
+          <input type="text" name="t4_time" id="t4-time" placeholder="3:30 p.m. – 4:30 p.m." oninput="schedulePreview()">
+        </div>
+        <div class="field">
+          <div class="col-label">統一地點</div>
+          <input type="text" name="t4_location" id="t4-location" placeholder="電腦室（107室）" oninput="schedulePreview()">
+        </div>
+        <div class="field" style="max-width:110px">
+          <div class="col-label">到校時間</div>
+          <input type="text" name="t4_arrive" placeholder="15:00">
+        </div>
+        <div class="field" style="max-width:110px">
+          <div class="col-label">離校時間</div>
+          <input type="text" name="t4_leave" placeholder="17:00">
+        </div>
+      </div>
+    </div>
+    <div class="t1-dates-header">活動日期</div>
+    <div id="t1-dates-container"></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button type="button" class="btn-add" onclick="addT1Date()" style="flex:1">＋ 新增日期（自動 +7 天）</button>
+      <button type="button" class="btn-add" onclick="openBatchPicker()" style="flex:0 0 auto;white-space:nowrap;width:auto">批量選日</button>
+    </div>
+  </div>
+
+  <!-- Template 2: two session cards -->
+  <div id="t2-section" style="display:none;margin-top:16px">
+    <p class="hint" style="margin-bottom:4px">雙欄通告：兩組活動各自填寫日期、時間及地點（可選填不同活動名稱）。</p>
+    <div class="t2-grid">
+      <div class="t2-card">
+        <span class="t2-card-header">第一欄</span>
+        <div class="field">
+          <div class="col-label">活動名稱（留空則與主標題相同）</div>
+          <input type="text" name="sA_name" placeholder="同主標題" oninput="schedulePreview()">
+        </div>
+        <div class="field">
+          <div class="col-label">日期</div>
+          <input type="date" name="sA_date" oninput="schedulePreview()">
+        </div>
+        <div class="field">
+          <div class="col-label">時間</div>
+          <input type="text" name="sA_time" placeholder="3:30 p.m. – 4:30 p.m." oninput="schedulePreview()">
+        </div>
+        <div class="field">
+          <div class="col-label">地點</div>
+          <input type="text" name="sA_location" placeholder="電腦室（107室）" oninput="schedulePreview()">
+        </div>
+      </div>
+      <div class="t2-card">
+        <span class="t2-card-header">第二欄</span>
+        <div class="field">
+          <div class="col-label">活動名稱（留空則與主標題相同）</div>
+          <input type="text" name="sB_name" placeholder="同主標題" oninput="schedulePreview()">
+        </div>
+        <div class="field">
+          <div class="col-label">日期</div>
+          <input type="date" name="sB_date" oninput="schedulePreview()">
+        </div>
+        <div class="field">
+          <div class="col-label">時間</div>
+          <input type="text" name="sB_time" placeholder="3:30 p.m. – 4:30 p.m." oninput="schedulePreview()">
+        </div>
+        <div class="field">
+          <div class="col-label">地點</div>
+          <input type="text" name="sB_location" placeholder="副堂" oninput="schedulePreview()">
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field" style="max-width:120px">
+        <div class="col-label">到校時間</div>
+        <input type="text" name="t2_arrive" placeholder="15:00">
+      </div>
+      <div class="field" style="max-width:120px">
+        <div class="col-label">離校時間</div>
+        <input type="text" name="t2_leave" placeholder="17:00">
+      </div>
+    </div>
+  </div>
+</fieldset>
+
+<!-- ③ Notice body + preview -->
+<fieldset>
+  <legend>③ 通告正文</legend>
+  <div class="row">
+    <div class="field w-full">
+      <label>選用範本正文</label>
+      <div class="body-template-chips" id="body-chips">
+        <button type="button" class="chip active" data-idx="0">課外活動申請</button>
+        <button type="button" class="chip" data-idx="1">比賽 / 校際活動</button>
+        <button type="button" class="chip" data-idx="2">交流 / 回訪活動</button>
+        <button type="button" class="chip" data-idx="3">工作坊 / 培訓</button>
+        <button type="button" class="chip" data-idx="4">自行輸入</button>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="field w-full">
+      <label>通告正文（可直接修改）</label>
+      <textarea name="body_text" id="f-body" rows="3" oninput="onBodyEdit()"></textarea>
+    </div>
+  </div>
+
+  <!-- Live preview -->
+  <button type="button" class="preview-toggle-btn" id="preview-btn" onclick="togglePreview()">
+    <span>預覽通告樣式</span><span class="arrow">▼</span>
+  </button>
+  <div id="preview-panel">
+    <div class="preview-toolbar">
+      <span>預覽（模擬通告格式，供參考）</span>
+      <button type="button" class="btn-refresh-preview" onclick="updatePreview()">刷新</button>
+    </div>
+    <div id="preview-scroll">
+      <div class="preview-doc" id="preview-content"></div>
+    </div>
+  </div>
+</fieldset>
+
+<!-- ④ Students -->
+<fieldset>
+  <legend>④ 學生名單</legend>
+  <div class="paste-hint">
+    <span class="icon">💡</span>
+    <span>從 Excel 複製後，<strong>點擊任何一格再按 Ctrl+V</strong>，系統自動填入。欄位順序：<strong>班級 → 學號 → 學生姓名</strong>（亦可只複製姓名一欄）。</span>
+  </div>
+  <div class="student-table-wrap">
+    <table id="student-table">
+      <thead><tr><th>#</th><th>班級</th><th>學號</th><th>學生姓名</th><th></th></tr></thead>
+      <tbody id="student-tbody"></tbody>
+    </table>
+  </div>
+  <div class="student-actions">
+    <button type="button" class="btn-add-student" onclick="addStudentRow()">＋ 新增行</button>
+    <button type="button" class="btn-clear-students" onclick="clearStudents()">清空</button>
+    <span class="student-count" id="student-count">0 名學生</span>
+  </div>
+  <p class="hint">此名單將填入「出席紀錄.xlsx」及「FAD8.xlsx」。</p>
+</fieldset>
+
+<!-- ⑤ FAD8 -->
+<fieldset>
+  <legend>⑤ FAD8 學生學習紀錄設定</legend>
+  <p class="hint" style="margin-bottom:10px">
+    <strong>奬項／表現說明</strong>（第6欄）= 活動類別；<strong>範疇</strong>（第7欄）= 學生表現描述。
+  </p>
+  <div class="row">
+    <div class="field">
+      <label>奬項／表現說明（第6欄）</label>
+      <select name="fad8_category">
+        <option value="1">1. 校外獎項及重要參與</option>
+        <option value="2">2. 德育及公民教育</option>
+        <option value="3">3. 校內及社會服務</option>
+        <option value="4">4. 體育發展</option>
+        <option value="5">5. 藝術發展</option>
+        <option value="6">6. 與工作有關的經驗</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>範疇（第7欄）</label>
+      <select name="fad8_achievement">
+        <option value="冠軍/亞軍/季軍/優異獎">冠軍／亞軍／季軍／優異獎</option>
+        <option value="積極參與/表現投入" selected>積極參與／表現投入</option>
+        <option value="取得證書">取得證書</option>
+        <option value="學校代表">學校代表</option>
+        <option value="熱心服務">熱心服務</option>
+      </select>
+    </div>
+    <div class="field" style="max-width:180px">
+      <label>負責科組</label>
+      <input type="text" name="dept" value="電腦科" list="dept-list">
+      <datalist id="dept-list">
+        <option value="電腦科"><option value="數學科"><option value="英文科">
+        <option value="中文科"><option value="科學科"><option value="體育科">
+      </datalist>
+    </div>
+  </div>
+</fieldset>
+
+</form>
+</div>
+
+<div class="action-bar">
+  <button type="submit" form="main-form" class="btn-generate">⬇ 生成所有文件 (ZIP)</button>
+  <button type="button" class="btn-reset" onclick="resetForm()">重設</button>
+  <span class="action-hint" id="zip-hint">生成：通告 · 出席紀錄 · FAD8</span>
+</div>
+
+<!-- Batch date picker modal -->
+<div id="batch-picker-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeBatchPicker()">
+  <div class="modal-box">
+    <div class="cal-nav">
+      <button type="button" class="cal-nav-btn" onclick="calPrevMonth()">&#9664;</button>
+      <span class="cal-month-label" id="cal-month-label"></span>
+      <button type="button" class="cal-nav-btn" onclick="calNextMonth()">&#9654;</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-selected-list" id="cal-selected-list">（未選擇任何日期）</div>
+    <div class="cal-count" id="cal-count"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-modal-cancel" onclick="closeBatchPicker()">取消</button>
+      <button type="button" class="btn-modal-confirm" onclick="confirmBatchDates()">確認新增</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Chinese date helpers ──
+const CN = ['','一','二','三','四','五','六','七','八','九','十'];
+const MONTHS = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+const WEEKDAYS = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+
+function dayToChinese(d) {
+  if (d <= 10) return CN[d];
+  const t = Math.floor(d/10), o = d%10;
+  return (t>1?CN[t]:'')+'十'+(o?CN[o]:'');
+}
+function numToChineseDate(s) {
+  if (!s) return '';
+  const dt = new Date(s+'T00:00:00');
+  if (isNaN(dt)) return s;
+  const yr = String(dt.getFullYear()).split('').map(c=>CN[+c]||'零').join('');
+  return `${yr}年${MONTHS[dt.getMonth()]}月${dayToChinese(dt.getDate())}日`;
+}
+function dateWithWeekday(s) {
+  if (!s) return '';
+  const dt = new Date(s+'T00:00:00');
+  if (isNaN(dt)) return s;
+  return `${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日（${WEEKDAYS[dt.getDay()]}）`;
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Tutor type ──
+function toggleTutorType() {
+  const ext = document.querySelector('[name=tutor_type]:checked').value === 'external';
+  document.getElementById('external-fields').classList.toggle('visible', ext);
+  document.getElementById('zip-hint').textContent =
+    ext ? '生成：通告 · 導師簽到 · 出席紀錄 · FAD8' : '生成：通告 · 出席紀錄 · FAD8';
+}
+
+// ── Template toggle ──
+function onNoticeTypeChange() {
+  const type = document.querySelector('[name=notice_type]:checked')?.value;
+  const isT2 = type === '2';
+  document.getElementById('t1-section').style.display = isT2 ? 'none' : 'block';
+  document.getElementById('t2-section').style.display = isT2 ? 'block' : 'none';
+  document.getElementById('tpl-hint').textContent = isT2
+    ? '雙欄通告：兩組活動各自填寫日期、時間及地點（可選填不同活動名稱）。'
+    : '單欄通告：填入共用時間和地點，可新增多個活動日期（不限星期）。';
+  schedulePreview();
+}
+
+// ── Template 1: date list ──
+let t1DateSeq = 0;
+function addT1Date(val) {
+  // If no date given, auto-fill with last date + 7 days
+  if (!val) {
+    const lastInput = document.querySelector('#t1-dates-container .t1-date-row:last-child input[type=date]');
+    if (lastInput && lastInput.value) {
+      const d = new Date(lastInput.value + 'T00:00:00');
+      d.setDate(d.getDate() + 7);
+      val = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+  }
+  t1DateSeq++;
+  const id = t1DateSeq;
+  const div = document.createElement('div');
+  div.className = 't1-date-row';
+  div.id = `t1d-${id}`;
+  div.innerHTML = `
+    <input type="date" name="t4_date" id="t1di-${id}" oninput="onT1DateInput(${id})">
+    <span class="t1-weekday" id="t1dw-${id}">—</span>
+    <button type="button" class="btn-del-row" onclick="removeT1Date(${id})">✕</button>`;
+  document.getElementById('t1-dates-container').appendChild(div);
+  if (val) { document.getElementById(`t1di-${id}`).value = val; onT1DateInput(id); }
+  schedulePreview();
+}
+function removeT1Date(id) {
+  const el = document.getElementById(`t1d-${id}`);
+  if (el) el.remove();
+  schedulePreview();
+}
+function onT1DateInput(id) {
+  const inp = document.getElementById(`t1di-${id}`);
+  const badge = document.getElementById(`t1dw-${id}`);
+  if (!inp || !badge) return;
+  const dt = inp.value ? new Date(inp.value+'T00:00:00') : null;
+  badge.textContent = (dt && !isNaN(dt)) ? WEEKDAYS[dt.getDay()] : '—';
+  schedulePreview();
+}
+
+// ── Preview ──
+let previewOpen = false, previewTimeout = null;
+function schedulePreview() {
+  if (!previewOpen) return;
+  clearTimeout(previewTimeout);
+  previewTimeout = setTimeout(updatePreview, 400);
+}
+function togglePreview() {
+  previewOpen = !previewOpen;
+  document.getElementById('preview-panel').classList.toggle('visible', previewOpen);
+  document.getElementById('preview-btn').classList.toggle('open', previewOpen);
+  if (previewOpen) updatePreview();
+}
+
+function updatePreview() {
+  const activity = document.getElementById('f-activity').value || '活動名稱';
+  const noticeNum = document.getElementById('f-notice-num').value || '';
+  const teacher   = document.getElementById('f-teacher').value || 'XXX';
+  const issueDate = document.getElementById('f-issue-date').value || '';
+  const body      = document.getElementById('f-body').value || '';
+  const tel       = document.getElementById('f-tel').value || '2342-2954';
+  const type      = document.querySelector('[name=notice_type]:checked')?.value || '1';
+  const remarks   = '如學生因事未能出席是次活動，必須事先通知負責老師<br>活動日期及時間或會因天氣及教育局不時發出的指引有所更改';
+
+  let tableHTML;
+  if (type === '2') {
+    const sAdate = document.querySelector('[name=sA_date]')?.value || '';
+    const sAtime = document.querySelector('[name=sA_time]')?.value || '';
+    const sAloc  = document.querySelector('[name=sA_location]')?.value || '';
+    const sAname = document.querySelector('[name=sA_name]')?.value || activity;
+    const sBdate = document.querySelector('[name=sB_date]')?.value || '';
+    const sBtime = document.querySelector('[name=sB_time]')?.value || '';
+    const sBloc  = document.querySelector('[name=sB_location]')?.value || '';
+    const sBname = document.querySelector('[name=sB_name]')?.value || activity;
+    tableHTML = `
+      <tr><td class="lbl">活動名稱</td><td>${esc(sAname||activity)}</td><td>${esc(sBname||activity)}</td></tr>
+      <tr><td class="lbl">活動日期</td><td>${esc(dateWithWeekday(sAdate))}</td><td>${esc(dateWithWeekday(sBdate))}</td></tr>
+      <tr><td class="lbl">活動時間</td><td>${esc(sAtime)}</td><td>${esc(sBtime)}</td></tr>
+      <tr><td class="lbl">活動地點</td><td>${esc(sAloc)}</td><td>${esc(sBloc)}</td></tr>
+      <tr><td class="lbl">負責老師</td><td>${esc(teacher)}老師</td><td>${esc(teacher)}老師</td></tr>
+      <tr><td class="lbl">備　　註</td><td style="font-size:11px;line-height:1.5">${remarks}</td><td style="font-size:11px;line-height:1.5">${remarks}</td></tr>`;
+  } else {
+    // Template 1: single column, 1 or multiple dates
+    const t1Time = document.getElementById('t4-time')?.value || '';
+    const t1Loc  = document.getElementById('t4-location')?.value || '';
+    const t1Dates = [...document.querySelectorAll('[name=t4_date]')].map(i=>i.value).filter(v=>v);
+
+    let dateCell;
+    if (t1Dates.length === 1) {
+      dateCell = esc(dateWithWeekday(t1Dates[0]));
+    } else if (t1Dates.length > 1) {
+      // Each date shows its own weekday
+      const parts = t1Dates.map(d => {
+        const dt = new Date(d+'T00:00:00');
+        if (isNaN(dt)) return d;
+        return `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}（${WEEKDAYS[dt.getDay()]}）`;
+      });
+      dateCell = esc(parts.join(', '));
+    } else {
+      dateCell = '';
+    }
+
+    tableHTML = `
+      <tr><td class="lbl">活動名稱</td><td>${esc(activity)}</td></tr>
+      <tr><td class="lbl">活動日期</td><td style="font-size:${t1Dates.length>2?'11.5px':'13px'}">${dateCell}</td></tr>
+      <tr><td class="lbl">活動時間</td><td>${esc(t1Time)}</td></tr>
+      <tr><td class="lbl">活動地點</td><td>${esc(t1Loc)}</td></tr>
+      <tr><td class="lbl">負責老師</td><td>${esc(teacher)}老師</td></tr>
+      <tr><td class="lbl">備　　註</td><td style="font-size:11px;line-height:1.5">${remarks}</td></tr>`;
+  }
+
+  document.getElementById('preview-content').innerHTML = `
+    <div class="preview-header-row">
+      <span>中華基督教會基智中學</span><span>家長通告${esc(noticeNum)}</span>
+    </div>
+    <div class="preview-title">【${esc(activity)}】</div>
+    <div>
+      <p>敬啟者：</p><br>
+      <p>${esc(body)}</p><br>
+      <table class="preview-table">${tableHTML}</table><br>
+      <p>如有查詢，歡迎致電${esc(tel)} 與${esc(teacher)}老師聯絡。</p><br>
+      <p>此致</p><p>貴家長</p><br>
+      <p class="preview-right">中華基督教會基智中學校長</p><br>
+      <p class="preview-right">李淦章博士　謹啟</p>
+      <p class="preview-right">${numToChineseDate(issueDate)}</p>
+    </div>`;
+}
+
+// ── Body text templates ──
+const BODY_TEMPLATES = [
+  '貴子女日前申請參與下列課外活動，經已獲准，請督促　貴子女按時出席該項活動，活動資料詳列於下，敬希細閱並簽妥回條，以便遵照辦理。',
+  '貴子弟將代表本校出席下列比賽活動，請督促　貴子女積極備賽並按時出席。活動詳情如下，敬希細閱並簽妥回條，以便遵照辦理。',
+  '貴子弟早前參與本校舉辦之交流活動，現有嘉賓回訪本校並舉辦下列活動，藉此讓學生深化交流、提升視野。活動詳情如下，敬希細閱並簽妥回條，以便遵照辦理。',
+  '為提升　貴子女在相關範疇之技能與知識，本校將舉辦下列工作坊，誠邀　貴子女踴躍參與。活動詳情如下，敬希細閱並按時出席。',
+  '',
+];
+
+function selectBodyTemplate(idx) {
+  document.querySelectorAll('#body-chips .chip').forEach((c,i)=>c.classList.toggle('active',i===idx));
+  if (idx < 4) document.getElementById('f-body').value = BODY_TEMPLATES[idx];
+  else { document.getElementById('f-body').value=''; document.getElementById('f-body').focus(); }
+  schedulePreview();
+}
+function onBodyEdit() {
+  const v = document.getElementById('f-body').value;
+  const isKnown = BODY_TEMPLATES.slice(0,4).includes(v);
+  document.querySelectorAll('#body-chips .chip').forEach((c,i)=>c.classList.toggle('active',isKnown&&BODY_TEMPLATES[i]===v||(i===4&&!isKnown)));
+  schedulePreview();
+}
+
+// ── Student table ──
+let studentSeq = 0;
+function addStudentRow(cls,id,name) {
+  studentSeq++;
+  const rid = studentSeq;
+  const tr = document.createElement('tr');
+  tr.id = `sr-${rid}`;
+  tr.innerHTML = `
+    <td></td>
+    <td><input type="text" name="student_class" value="${esc(cls||'')}" placeholder="1A"></td>
+    <td><input type="text" name="student_id"    value="${esc(id||'')}"  placeholder="01" style="width:70px"></td>
+    <td><input type="text" name="student_name"  value="${esc(name||'')}" placeholder="學生姓名"></td>
+    <td><button type="button" class="btn-del-student" onclick="removeStudentRow(${rid})">✕</button></td>`;
+  document.getElementById('student-tbody').appendChild(tr);
+  updateStudentNumbers();
+}
+function removeStudentRow(rid) {
+  const el = document.getElementById(`sr-${rid}`);
+  if (el) el.remove();
+  updateStudentNumbers();
+}
+function updateStudentNumbers() {
+  [...document.querySelectorAll('#student-tbody tr')].forEach((tr,i)=>{ tr.cells[0].textContent=i+1; });
+  document.getElementById('student-count').textContent =
+    `${document.querySelectorAll('#student-tbody tr').length} 名學生`;
+}
+function clearStudents() {
+  if (!confirm('確定清空所有學生資料？')) return;
+  document.getElementById('student-tbody').innerHTML='';
+  updateStudentNumbers();
+}
+
+// Excel paste
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('student-table').addEventListener('paste', e => {
+    if (!e.target.closest('#student-tbody')) return;
+    e.preventDefault();
+    const text = (e.clipboardData||window.clipboardData).getData('text/plain');
+    const rows = text.split(/\r?\n/).filter(r=>r.trim());
+    if (!rows.length) return;
+    const tbody = document.getElementById('student-tbody');
+    const focusedTr = e.target.closest('tr');
+    const allRows = [...tbody.rows];
+    let startRow = focusedTr ? allRows.indexOf(focusedTr) : tbody.rows.length;
+    const inputs = focusedTr ? [...focusedTr.querySelectorAll('input')] : [];
+    let startCol = focusedTr ? inputs.indexOf(e.target) : 0;
+    if (startCol < 0) startCol = 0;
+    rows.forEach((raw, ri) => {
+      const cols = raw.split('\t').map(c=>c.trim());
+      const rowIdx = startRow + ri;
+      while (rowIdx >= tbody.rows.length) addStudentRow();
+      const tr = tbody.rows[rowIdx];
+      const inp = [...tr.querySelectorAll('input')];
+      cols.forEach((val,ci) => { if (startCol+ci < inp.length) inp[startCol+ci].value = val; });
+    });
+    updateStudentNumbers();
+  });
+});
+
+// ── Batch date picker ──
+const CAL_MONTHS_ZH = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+let calYear, calMonth, calSelected;
+
+function openBatchPicker() {
+  calSelected = new Set();
+  // Start from last filled date's month, or today
+  const lastInput = document.querySelector('#t1-dates-container .t1-date-row:last-child input[type=date]');
+  if (lastInput && lastInput.value) {
+    const d = new Date(lastInput.value + 'T00:00:00');
+    calYear = d.getFullYear();
+    calMonth = d.getMonth();
+  } else {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+  }
+  document.getElementById('batch-picker-modal').style.display = 'flex';
+  renderCalendar();
+}
+function closeBatchPicker() {
+  document.getElementById('batch-picker-modal').style.display = 'none';
+}
+function calPrevMonth() {
+  if (--calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+function calNextMonth() {
+  if (++calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+function renderCalendar() {
+  document.getElementById('cal-month-label').textContent = `${calYear}年${CAL_MONTHS_ZH[calMonth]}`;
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const firstDow = (new Date(calYear, calMonth, 1).getDay() + 6) % 7; // Mon=0
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const hdrs = ['一','二','三','四','五','六','日'];
+  let html = hdrs.map(h=>`<div class="cal-day-hdr">${h}</div>`).join('');
+  for (let i = 0; i < firstDow; i++) html += `<div class="cal-cell cal-empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cls = ['cal-cell', calSelected.has(ds)?'cal-selected':'', ds===todayStr?'cal-today':''].filter(Boolean).join(' ');
+    html += `<div class="${cls}" onclick="toggleCalDate('${ds}')">${d}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+  // Update selected list
+  const sorted = [...calSelected].sort();
+  const listEl = document.getElementById('cal-selected-list');
+  if (!sorted.length) {
+    listEl.textContent = '（未選擇任何日期）';
+  } else {
+    listEl.innerHTML = sorted.map(ds => {
+      const dt = new Date(ds + 'T00:00:00');
+      return `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}（${WEEKDAYS[dt.getDay()]}）`;
+    }).join('<br>');
+  }
+  document.getElementById('cal-count').textContent = sorted.length ? `已選 ${sorted.length} 個日期` : '';
+}
+function toggleCalDate(ds) {
+  calSelected.has(ds) ? calSelected.delete(ds) : calSelected.add(ds);
+  renderCalendar();
+}
+function confirmBatchDates() {
+  [...calSelected].sort().forEach(ds => addT1Date(ds));
+  closeBatchPicker();
+}
+
+// ── Reset ──
+function resetForm() {
+  if (!confirm('確定重設所有欄位？')) return;
+  document.getElementById('main-form').reset();
+  document.getElementById('t1-dates-container').innerHTML='';
+  t1DateSeq = 0;
+  document.getElementById('student-tbody').innerHTML='';
+  studentSeq = 0;
+  updateStudentNumbers();
+  addT1Date();
+  for (let i=0;i<5;i++) addStudentRow();
+  document.getElementById('f-issue-date').value='{{ today }}';
+  selectBodyTemplate(0);
+  if (previewOpen) updatePreview();
+  toggleTutorType();
+  onNoticeTypeChange();
+}
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#body-chips .chip').forEach((c,i)=>c.addEventListener('click',()=>selectBodyTemplate(i)));
+  document.getElementById('f-body').value = BODY_TEMPLATES[0];
+  addT1Date();
+  for (let i=0;i<5;i++) addStudentRow();
+  toggleTutorType();
+  onNoticeTypeChange();
+});
+</script>
+</body>
+</html>
